@@ -26,6 +26,11 @@ button.on{background:var(--teal);border-color:var(--sand)}
 .logo i{font-style:normal;color:var(--copper)}
 .sub{margin-top:14px;letter-spacing:6px;font-size:12px;opacity:.85;text-align:center}
 </style>
+<!-- PORT: telefon meta -->
+<meta name="theme-color" content="#1a0f0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -3192,6 +3197,99 @@ return{start:()=>chapterStart(B.ch),onKill,B,status,chapterStart,get players(){r
 /* APK: WebView'de tam ekran donmaya yol açabiliyor, düğmeleri gizle */
 if(/; wv\)/.test(navigator.userAgent)||location.protocol==="file:")
  ["bFull","bFullTop","bPFull"].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display="none"});
+</script>
+<!-- PORT EKİ: oyun koduna dokunmaz -->
+<style>
+#clock{background:transparent!important;border:0!important;text-shadow:0 0 3px #000,0 2px 4px #000}
+#bFull.on{background:var(--teal)}
+#pTurn{position:fixed;inset:0;z-index:30;background:#140905;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font:400 22px "Russo One",sans-serif}
+#pTurn.show{display:flex}
+#pTurn b{font-size:64px;color:var(--copper)}
+#pNews{z-index:25;background:#140905f5;gap:12px}
+#pNews div.box{width:min(420px,100%);display:flex;flex-direction:column;gap:10px}
+#pNews ul{padding-left:20px;line-height:1.7;font-size:14px}
+</style>
+<div id="pTurn"><b>↻</b>Telefonu yan çevir</div>
+<div id="pNews" class="screen hide" role="dialog" aria-label="Yenilikler">
+ <div class="box">
+  <h2>✨ YENİLİKLER</h2>
+  <h3>📱 Telefon</h3>
+  <ul><li>Dokununca otomatik tam ekran (destekleyen tarayıcılarda)</li><li>Tam ekranda yatay kilit</li><li>Yürümek için joystick</li><li>Maçta dikey tutarsan "yan çevir" uyarısı</li><li>Süre sayacının gri kutusu kaldırıldı</li></ul>
+  <h3>💻 Bilgisayar</h3>
+  <ul><li>F11 ile tam ekran aç / kapat</li><li>Ayarlarda tam ekran düğmesi</li><li>Süre sayacının gri kutusu kaldırıldı</li></ul>
+  <button id="bNewsClose">← Geri</button>
+ </div>
+</div>
+<script>
+(()=>{
+const el=id=>document.getElementById(id);
+const webview=/; wv\)/.test(navigator.userAgent);
+const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const ids=["bFull","bFullTop","bPFull"];
+/* WebView dışında tam ekran düğmelerini geri aç */
+if(!webview)ids.forEach(id=>el(id).style.display="");
+
+/* Telefon: ilk dokunuşta ve maç başlatırken otomatik tam ekran */
+let closedByUser=false;
+const lockLand=()=>{try{const r=screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape");if(r&&r.catch)r.catch(()=>{})}catch(e){}};
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");
+ if(b&&ids.includes(b.id)){closedByUser=!!full();return}
+ if(!isTouch||webview||closedByUser||full())return;
+ const d=document.documentElement,q=d.requestFullscreen||d.webkitRequestFullscreen;
+ if(!q)return;
+ try{const r=q.call(d,{navigationUI:"hide"});if(r&&r.then)r.then(lockLand,()=>{})}catch(err){}
+},true);
+
+/* Bilgisayar: F11 */
+addEventListener("keydown",e=>{
+ if(e.key!=="F11"||webview)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(!e.repeat)toggleFull();
+},true);
+const mark=()=>el("bFull").classList.toggle("on",!!full());
+document.addEventListener("fullscreenchange",mark);
+document.addEventListener("webkitfullscreenchange",mark);
+
+/* Dikey tutuluyorsa maçı duraklat ve uyar */
+const portrait=matchMedia("(orientation:portrait)");
+setInterval(()=>{
+ const turn=isTouch&&portrait.matches;
+ if(turn&&state==="play"){show("pause")}
+ el("pTurn").classList.toggle("show",turn&&state==="pause");
+},250);
+
+/* Yenilikler */
+const btn=document.createElement("button");
+btn.textContent="✨ YENİLİKLER";
+el("pMain").appendChild(btn);
+btn.onclick=()=>el("pNews").classList.remove("hide");
+el("bNewsClose").onclick=()=>el("pNews").classList.add("hide");
+})();
+</script>
+<!-- JOYSTICK EKİ: oyun koduna dokunmaz -->
+<style>
+#pJoy{position:absolute;left:24px;bottom:94px;width:120px;height:120px;border-radius:50%;background:#14090577;border:2px solid #e8893a99;pointer-events:auto;touch-action:none}
+#pJoy i{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#f3dfb4cc;pointer-events:none}
+#touch.edit #pJoy{display:none}
+</style>
+<script>
+(()=>{
+const joy=document.createElement("div"),knob=document.createElement("i"),R=42;
+joy.id="pJoy";joy.appendChild(knob);document.getElementById("touch").appendChild(joy);
+let id=null;
+const move=e=>{
+ const b=joy.getBoundingClientRect();let x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
+ const len=Math.hypot(x,y);if(len>R){x*=R/len;y*=R/len}
+ knob.style.transform="translate("+x+"px,"+y+"px)";touch.mx=x/R;touch.my=y/R;
+};
+const stop=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform="";touch.mx=touch.my=0};
+joy.addEventListener("pointerdown",e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{joy.setPointerCapture(id)}catch(err){}move(e)});
+joy.addEventListener("pointermove",e=>{if(e.pointerId===id)move(e)});
+["pointerup","pointercancel","lostpointercapture"].forEach(n=>joy.addEventListener(n,stop));
+/* duraklatınca topuz ortaya dönsün */
+new MutationObserver(()=>{if(document.getElementById("touch").classList.contains("hide")){id=null;knob.style.transform=""}}).observe(document.getElementById("touch"),{attributes:true,attributeFilter:["class"]});
+})();
 </script>
 </body>
 </html>
